@@ -22,7 +22,7 @@ export function plan(p){const g=gate(p),b=bmi(p.weight,p.height);if(g.mode==='no
   if(goal==='lose'){const cut=Math.min(p.pace==='slow'?250:500,s*.2);t=Math.max(s-cut,low);if(t>=s){t=s}pace=(s-t)*7/KCAL_KG}
   if(goal==='gain')t=s+300;
   const ref=Math.min(p.weight,atBmi(25,p.height)),kd=(p.cond||[]).includes('kd'),protein=kd?null:Math.round(ref*(goal==='keep'?1:1.2)/5)*5;
-  return{...g,bmi:b,goal,kcal:r10(t),spend:r10(s),pace,protein,proteinHigh:kd?null:Math.round(ref*1.6/5)*5,weeks:goal==='lose'&&p.goalWeight&&pace>.02?Math.ceil((p.weight-p.goalWeight)/pace):null}}
+  return{...g,bmi:b,goal,kcal:r10(t),spend:r10(s),pace,protein,proteinHigh:kd?null:Math.round(ref*1.6/5)*5,fat:kd?null:Math.round(t*.28/9/5)*5,carbs:kd?null:Math.round((t*.72-protein*4)/4/5)*5,weeks:goal==='lose'&&p.goalWeight&&pace>.02?Math.ceil((p.weight-p.goalWeight)/pace):null}}
 // ---- days and weight trend. Days are 'YYYY-MM-DD' in local time.
 export const day=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 export const num=d=>{const[y,m,x]=d.split('-').map(Number);return Math.round(Date.UTC(y,m-1,x)/864e5)};
@@ -51,7 +51,7 @@ export function exercise(p,week){const c=p.cond||[],soft=(!p.doctor&&(c.includes
 // ---- saved data
 export const blank=()=>({v:1,profile:null,days:{},weights:[],waist:[],foods:[],start:null});
 export function check(x){if(!x||x.v!==1||typeof x.days!=='object'||!Array.isArray(x.weights))throw Error('This is not a backup from this app.');const n=(v,a,b)=>{v=Number(v);if(!(v>=a&&v<=b))throw Error('A number in this backup is not possible.');return v},D=/^\d{4}-\d\d-\d\d$/,o=blank(),dd=d=>{if(!D.test(d))throw Error('A date in this backup is wrong.');return d};
-  const food=e=>({n:String(e.n).slice(0,80),q:n(e.q,0,100),kcal:n(e.kcal,0,5000),p:n(e.p||0,0,500),...(e.id?{id:String(e.id).slice(0,40)}:{}),...(e.m?{m:String(e.m).slice(0,20)}:{}),...(e.por?{por:String(e.por).slice(0,40)}:{})});
+  const food=e=>({n:String(e.n).slice(0,80),q:n(e.q,0,100),kcal:n(e.kcal,0,5000),p:n(e.p||0,0,500),c:n(e.c||0,0,900),f:n(e.f||0,0,500),...(e.t?{t:n(e.t,0,9e15)}:{}),...(e.id?{id:String(e.id).slice(0,40)}:{}),...(e.m?{m:String(e.m).slice(0,20)}:{}),...(e.por?{por:String(e.por).slice(0,40)}:{})});
   for(const[k,v]of Object.entries(x.days))o.days[dd(k)]={food:(v.food||[]).map(food),water:n(v.water||0,0,60),steps:n(v.steps||0,0,2e5),sleep:n(v.sleep||0,0,24),walk:!!v.walk,strength:!!v.strength,pelvic:n(v.pelvic||0,0,99),stretch:n(v.stretch||0,0,99)};
-  o.weights=x.weights.map(w=>({d:dd(w.d),kg:n(w.kg,20,400)}));o.waist=(x.waist||[]).map(w=>({d:dd(w.d),cm:n(w.cm,30,250)}));o.foods=(x.foods||[]).map(f=>({...food({...f,q:1}),id:String(f.id).slice(0,40)}));o.start=x.start?dd(x.start):null;
+  o.weights=x.weights.map(w=>({d:dd(w.d),kg:n(w.kg,20,400)}));o.waist=(x.waist||[]).map(w=>({d:dd(w.d),cm:n(w.cm,30,250)}));o.foods=(x.foods||[]).map(f=>({...food({...f,q:1}),id:String(f.id).slice(0,40)}));o.start=x.start?dd(x.start):null;if(x.remind&&typeof x.remind==='object'){o.remind={};for(const k of['Breakfast','Lunch','Snack','Dinner','Weight'])o.remind[k]=/^([01]\d|2[0-3]):[0-5]\d$/.test(x.remind[k])?x.remind[k]:''}
   const p=x.profile;if(p)o.profile={age:n(p.age,10,110),sex:p.sex==='m'?'m':'f',height:n(p.height,100,250),weight:n(p.weight,20,400),goal:['lose','keep','gain'].includes(p.goal)?p.goal:'keep',goalWeight:p.goalWeight?n(p.goalWeight,20,400):null,pace:p.pace==='slow'?'slow':'mid',activity:ACT.some(a=>a[0]===p.activity)?p.activity:'sit',pref:['veg','egg','non'].includes(p.pref)?p.pref:'veg',cond:(p.cond||[]).filter(c=>COND.some(k=>k[0]===c)),doctor:!!p.doctor,men:!!p.men,measured:p.measured?n(p.measured,800,6000):null};return o}
