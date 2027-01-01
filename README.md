@@ -21,3 +21,5 @@ Save the SR Legacy CSV zip from https://fdc.nal.usda.gov/download-datasets as `d
 ## Checks
 `node --test tests/logic.test.mjs`, and with the app running `PW=<path to playwright-core> node tests/browser.mjs`.
 A doctor or dietitian should read the health texts before the app is given to other people.
+
+The font in `web/fonts` is Be Vietnam Pro, under the SIL Open Font License, see `LICENSE.txt` there. `tests/look.mjs` takes pictures of every page, `tests/icons.mjs` makes the PNG icons.
